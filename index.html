@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cracovie Guide">
+<title>Cracovie — Ton Guide de Voyage</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070f; --surface: #10101e; --surface2: #17172a;
+    --border: rgba(255,255,255,0.07); --gold: #c9a84c; --gold-light: #e8c97a;
+    --red: #c94c4c; --green: #4caf7a; --blue: #4c8ecf; --purple: #8b6cf7;
+    --text: #f0ede6; --muted: #888899; --radius: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 60% 40% at 20% 10%, rgba(201,168,76,0.07) 0%, transparent 70%), radial-gradient(ellipse 50% 60% at 80% 80%, rgba(76,142,207,0.05) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+  #app { display: flex; flex-direction: column; height: 100vh; position: relative; z-index: 1; }
+  header { padding: 12px 16px 0; flex-shrink: 0; }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 10px 14px; }
+  .logo { display: flex; align-items: center; gap: 9px; }
+  .logo-icon { width: 30px; height: 30px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+  .logo-text h1 { font-family: 'Playfair Display', serif; font-size: 13px; font-weight: 700; color: var(--gold-light); line-height: 1; }
+  .logo-text span { font-size: 9px; color: var(--muted); }
+  .header-date { text-align: right; font-size: 9px; color: var(--muted); }
+  .header-date strong { display: block; font-size: 12px; color: var(--text); font-weight: 500; }
+
+  /* TABS - two rows */
+  .tabs-wrapper { padding: 0 16px; flex-shrink: 0; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 5px; margin: 8px 0 6px; }
+  .tabs-row2 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 5px; margin: 0 0 8px; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 9px; cursor: pointer; border: none; background: none; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 8px; font-weight: 500; transition: all 0.2s; }
+  .tab .icon { font-size: 16px; }
+  .tab.active { background: var(--surface2); color: var(--gold-light); }
+
+  .content { flex: 1; overflow-y: auto; padding: 0 16px 20px; }
+  .content::-webkit-scrollbar { display: none; }
+  .panel { display: none; animation: fadeIn 0.25s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+  .card-title { font-family: 'Playfair Display', serif; font-size: 14px; color: var(--gold-light); margin-bottom: 12px; display: flex; align-items: center; gap: 7px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin: 12px 0 8px; }
+
+  /* WEATHER */
+  .weather-card { border-radius: var(--radius); padding: 14px; margin-bottom: 10px; background: linear-gradient(135deg, #0d1829, #0a1520); border: 1px solid rgba(76,142,207,0.25); }
+  .weather-main { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .weather-left h2 { font-size: 36px; font-weight: 200; line-height: 1; }
+  .weather-left p { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .weather-icon-big { font-size: 42px; }
+  .weather-details { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .weather-detail { background: rgba(255,255,255,0.04); border-radius: 9px; padding: 6px; text-align: center; }
+  .weather-detail .wd-val { font-size: 11px; font-weight: 500; }
+  .weather-detail .wd-label { font-size: 9px; color: var(--muted); margin-top: 1px; }
+  .forecast-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .forecast-row::-webkit-scrollbar { display: none; }
+  .forecast-item { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 7px 9px; text-align: center; flex-shrink: 0; min-width: 52px; }
+  .forecast-item .f-day { font-size: 9px; color: var(--muted); margin-bottom: 3px; }
+  .forecast-item .f-icon { font-size: 17px; margin-bottom: 3px; }
+  .forecast-item .f-temp { font-size: 10px; font-weight: 500; }
+
+  /* ITINERARY */
+  .day-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; padding-bottom: 2px; }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .day-tab { background: var(--surface2); border: 1px solid var(--border); border-radius: 18px; padding: 6px 12px; font-size: 11px; white-space: nowrap; cursor: pointer; flex-shrink: 0; color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .day-tab.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 600; }
+  .day-panel { display: none; }
+  .day-panel.active { display: block; }
+  .day-header { background: linear-gradient(135deg, var(--surface2), rgba(201,168,76,0.07)); border: 1px solid rgba(201,168,76,0.15); border-radius: 13px; padding: 12px; margin-bottom: 12px; }
+  .day-header h3 { font-family: 'Playfair Display', serif; font-size: 14px; color: var(--gold-light); margin-bottom: 3px; }
+  .day-header p { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .day-budget { display: inline-block; background: rgba(76,175,122,0.1); border: 1px solid rgba(76,175,122,0.2); border-radius: 20px; padding: 3px 10px; font-size: 10px; color: var(--green); margin-top: 5px; }
+  .timeline { position: relative; padding-left: 26px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px; width: 1px; background: linear-gradient(to bottom, var(--gold), rgba(201,168,76,0.1)); }
+  .tl-item { position: relative; margin-bottom: 11px; }
+  .tl-dot { position: absolute; left: -21px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg); }
+  .tl-dot.food { background: var(--green); }
+  .tl-dot.transport { background: var(--blue); }
+  .tl-time { font-size: 10px; color: var(--gold); font-weight: 600; margin-bottom: 2px; }
+  .tl-content { background: var(--surface2); border-radius: 11px; padding: 9px 11px; }
+  .tl-name { font-size: 12px; font-weight: 500; margin-bottom: 2px; }
+  .tl-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .tl-tip { font-size: 10px; color: var(--gold); margin-top: 4px; font-style: italic; }
+  .tl-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .tl-tag { background: rgba(255,255,255,0.05); border-radius: 5px; padding: 2px 6px; font-size: 9px; color: var(--muted); }
+  .tl-tag.veg { background: rgba(76,175,122,0.12); color: var(--green); }
+  .tl-tag.must { background: rgba(201,168,76,0.12); color: var(--gold); }
+  .tl-tag.free { background: rgba(76,142,207,0.12); color: var(--blue); }
+  .tl-maps { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; font-size: 10px; color: var(--blue); text-decoration: none; }
+
+  /* PHRASES */
+  .lang-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .lang-badge { background: var(--surface2); border-radius: 9px; padding: 6px 11px; font-size: 12px; font-weight: 500; }
+  .lang-arrow { font-size: 15px; color: var(--gold); }
+  .lang-switcher { display: flex; gap: 5px; }
+  .lang-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 6px 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+  .lang-btn.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 600; }
+  .phrase-filter { display: flex; gap: 7px; margin-bottom: 10px; }
+  .pf-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 18px; padding: 5px 13px; font-size: 11px; cursor: pointer; color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .pf-btn.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 600; }
+  textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; padding: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; resize: none; outline: none; transition: border-color 0.2s; min-height: 65px; }
+  textarea:focus { border-color: var(--gold); }
+  .btn { width: 100%; padding: 10px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); border: none; border-radius: 11px; color: #07070f; font-weight: 600; font-size: 13px; cursor: pointer; margin-top: 8px; font-family: 'DM Sans', sans-serif; }
+  .result-box { background: var(--surface2); border: 1px solid rgba(201,168,76,0.2); border-radius: 11px; padding: 10px; margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--text); }
+  .phrase-grid { display: flex; flex-direction: column; gap: 7px; }
+  .phrase-item { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; cursor: pointer; display: flex; align-items: center; gap: 9px; }
+  .phrase-item:active { border-color: var(--gold); }
+  .phrase-texts { flex: 1; }
+  .phrase-fr { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .phrase-target { font-size: 13px; font-weight: 500; margin-bottom: 1px; }
+  .phrase-phon { font-size: 10px; color: var(--gold); font-style: italic; }
+  .audio-btn { background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.2); border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px; flex-shrink: 0; }
+  .audio-btn.playing { background: rgba(201,168,76,0.3); animation: audioPulse 0.5s infinite alternate; }
+  @keyframes audioPulse { from{transform:scale(1)} to{transform:scale(1.1)} }
+
+  /* CURRENCY */
+  .rate-live-card { background: linear-gradient(135deg, #0d1a0d, #0a150a); border: 1px solid rgba(76,175,122,0.3); border-radius: var(--radius); padding: 13px; margin-bottom: 10px; }
+  .rate-live-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .rate-live-main { font-size: 26px; font-weight: 200; }
+  .rate-live-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .rate-live-badge { display: flex; align-items: center; gap: 5px; background: rgba(76,175,122,0.1); border: 1px solid rgba(76,175,122,0.2); border-radius: 20px; padding: 4px 10px; font-size: 10px; color: var(--green); white-space: nowrap; }
+  .rate-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .rate-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .rate-item { background: rgba(255,255,255,0.04); border-radius: 9px; padding: 7px; text-align: center; }
+  .rate-item .r-val { font-size: 13px; font-weight: 500; color: var(--gold-light); }
+  .rate-item .r-label { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .currency-inputs { display: flex; gap: 8px; align-items: center; }
+  .currency-field { flex: 1; }
+  .currency-field label { font-size: 10px; color: var(--muted); margin-bottom: 3px; display: block; }
+  input[type="number"] { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; padding: 10px; color: var(--text); font-size: 16px; font-weight: 500; outline: none; font-family: 'DM Sans', sans-serif; }
+  input[type="number"]:focus { border-color: var(--gold); }
+  .swap-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; flex-shrink: 0; margin-top: 13px; }
+  .quick-amounts { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 9px; }
+  .amount-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 18px; padding: 5px 11px; font-size: 12px; cursor: pointer; transition: all 0.15s; }
+  .amount-chip:active { background: var(--gold); color: #000; }
+  .tips-table { width: 100%; }
+  .tip-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .tip-row:last-child { border-bottom: none; }
+  .tip-label { font-size: 12px; color: var(--muted); }
+  .tip-value { font-size: 12px; font-weight: 500; }
+
+  /* LIEUX */
+  .map-open-btn { display: block; width: 100%; background: linear-gradient(135deg, var(--blue), #6aafff); border: none; border-radius: 11px; color: #fff; font-weight: 600; font-size: 13px; padding: 11px; cursor: pointer; text-align: center; text-decoration: none; margin-bottom: 10px; font-family: 'DM Sans', sans-serif; }
+  .poi-filters { display: flex; gap: 7px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 3px; }
+  .poi-filters::-webkit-scrollbar { display: none; }
+  .filter-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 18px; padding: 5px 12px; font-size: 11px; white-space: nowrap; cursor: pointer; flex-shrink: 0; color: var(--muted); font-family: 'DM Sans', sans-serif; }
+  .filter-chip.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 600; }
+  .poi-list { display: flex; flex-direction: column; gap: 9px; }
+  .poi-item { background: var(--surface2); border-radius: 13px; overflow: hidden; border: 1px solid transparent; text-decoration: none; color: inherit; display: block; }
+  .poi-item:active { border-color: var(--gold); }
+  .poi-img { width: 100%; height: 105px; object-fit: cover; display: block; }
+  .poi-img-placeholder { width: 100%; height: 105px; display: flex; align-items: center; justify-content: center; font-size: 38px; background: linear-gradient(135deg, var(--surface), var(--surface2)); }
+  .poi-body { padding: 10px 12px; }
+  .poi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .poi-name { font-size: 13px; font-weight: 600; }
+  .poi-rating { font-size: 11px; color: var(--gold); white-space: nowrap; }
+  .poi-desc { font-size: 11px; color: var(--muted); line-height: 1.4; margin-bottom: 6px; }
+  .poi-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .poi-tag { background: rgba(255,255,255,0.06); border-radius: 5px; padding: 2px 6px; font-size: 10px; color: var(--muted); }
+  .poi-tag.veg { background: rgba(76,175,122,0.15); color: var(--green); }
+  .poi-tag.vegan { background: rgba(76,175,122,0.25); color: #6dffb0; }
+  .poi-tag.must { background: rgba(201,168,76,0.12); color: var(--gold); }
+  .poi-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border); }
+  .poi-address { font-size: 10px; color: var(--muted); }
+  .poi-maps-btn { font-size: 11px; color: var(--blue); font-weight: 500; }
+
+  /* TRANSPORT */
+  .tram-line { background: var(--surface2); border-radius: 13px; padding: 12px; margin-bottom: 8px; }
+  .tram-line-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .tram-badge { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+  .tram-badge.tram { background: linear-gradient(135deg, #c94c4c, #e06060); color: #fff; }
+  .tram-badge.bus { background: linear-gradient(135deg, var(--blue), #6aafff); color: #fff; }
+  .tram-badge.special { background: linear-gradient(135deg, var(--purple), #a08cf0); color: #fff; }
+  .tram-name { font-size: 13px; font-weight: 500; }
+  .tram-route { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .tram-stops { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tram-stop { background: rgba(255,255,255,0.05); border-radius: 6px; padding: 3px 8px; font-size: 10px; color: var(--muted); }
+  .tram-stop.highlight { background: rgba(201,168,76,0.12); color: var(--gold); }
+  .ticket-card { background: linear-gradient(135deg, var(--surface2), rgba(76,142,207,0.08)); border: 1px solid rgba(76,142,207,0.2); border-radius: 13px; padding: 13px; margin-bottom: 10px; }
+  .ticket-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .ticket-item { background: rgba(255,255,255,0.04); border-radius: 10px; padding: 9px; text-align: center; }
+  .ticket-price { font-size: 16px; font-weight: 500; color: var(--gold-light); }
+  .ticket-label { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .app-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+  .app-row:last-child { border-bottom: none; }
+  .app-icon { font-size: 26px; flex-shrink: 0; }
+  .app-info { flex: 1; }
+  .app-name { font-size: 13px; font-weight: 500; }
+  .app-desc { font-size: 11px; color: var(--muted); }
+
+  /* EVENTS */
+  .event-card { background: var(--surface2); border-radius: 13px; padding: 12px; margin-bottom: 8px; display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); text-decoration: none; color: inherit; }
+  .event-card:active { border-color: var(--gold); }
+  .event-date { background: linear-gradient(135deg, var(--gold), var(--gold-light)); border-radius: 10px; padding: 6px 10px; text-align: center; flex-shrink: 0; min-width: 44px; }
+  .event-date .e-day { font-size: 18px; font-weight: 700; color: #000; line-height: 1; }
+  .event-date .e-month { font-size: 9px; color: rgba(0,0,0,0.6); font-weight: 600; }
+  .event-info { flex: 1; }
+  .event-name { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .event-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .event-meta { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .event-meta span { font-size: 10px; color: var(--muted); }
+  .event-meta .em-type { background: rgba(139,108,247,0.12); color: var(--purple); border-radius: 5px; padding: 2px 7px; }
+
+  /* SHOPPING */
+  .shop-item { background: var(--surface2); border-radius: 13px; padding: 12px; margin-bottom: 8px; }
+  .shop-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .shop-emoji { font-size: 26px; flex-shrink: 0; }
+  .shop-name { font-size: 13px; font-weight: 500; }
+  .shop-price { font-size: 11px; color: var(--green); }
+  .shop-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .shop-where { font-size: 10px; color: var(--blue); margin-top: 5px; }
+
+  /* INFO */
+  .emergency-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .emergency-item { background: var(--surface2); border-radius: 11px; padding: 11px; text-align: center; cursor: pointer; border: 1px solid var(--border); text-decoration: none; }
+  .emergency-item .e-icon { font-size: 22px; margin-bottom: 3px; }
+  .emergency-item .e-label { font-size: 10px; color: var(--muted); display: block; }
+  .emergency-item .e-num { font-size: 15px; font-weight: 600; color: var(--red); }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #000; padding: 9px 18px; border-radius: 18px; font-size: 12px; font-weight: 600; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 100; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">🏰</div>
+        <div class="logo-text"><h1>Cracovie Guide</h1><span>Voyage · Sergio</span></div>
+      </div>
+      <div class="header-date"><span>Départ</span><strong>06 Mars 2026</strong></div>
+    </div>
+  </header>
+  <div class="tabs-wrapper">
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('meteo',this)"><span class="icon">🌦️</span><span>Météo</span></button>
+      <button class="tab" onclick="showTab('itinerary',this)"><span class="icon">🗓️</span><span>Plan</span></button>
+      <button class="tab" onclick="showTab('translate',this)"><span class="icon">🌐</span><span>Phrases</span></button>
+      <button class="tab" onclick="showTab('currency',this)"><span class="icon">💱</span><span>Monnaie</span></button>
+      <button class="tab" onclick="showTab('map',this)"><span class="icon">🗺️</span><span>Lieux</span></button>
+    </div>
+    <div class="tabs-row2">
+      <button class="tab" onclick="showTab('transport',this)"><span class="icon">🚌</span><span>Transport</span></button>
+      <button class="tab" onclick="showTab('events',this)"><span class="icon">🎭</span><span>Sorties</span></button>
+      <button class="tab" onclick="showTab('shopping',this)"><span class="icon">🛍️</span><span>Shopping</span></button>
+      <button class="tab" onclick="showTab('info',this)"><span class="icon">ℹ️</span><span>Infos</span></button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- METEO -->
+    <div class="panel active" id="panel-meteo">
+      <div id="weatherWidget"><div class="weather-card"><div style="text-align:center;padding:16px;color:var(--muted);font-size:12px"><div class="spinner"></div><br><br>Chargement météo Cracovie...</div></div></div>
+      <div class="card">
+        <div class="card-title">💡 Conseils météo mars</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.9">
+          🧥 Manteau chaud obligatoire — nuits 0–3°C<br>
+          ☔ Imperméable léger dans le sac<br>
+          👟 Chaussures imperméables recommandées<br>
+          ☀️ Journées agréables possible (8–12°C)<br>
+          🧣 Écharpe et gants utiles le matin
+        </div>
+      </div>
+    </div>
+
+    <!-- ITINERARY -->
+    <div class="panel" id="panel-itinerary">
+      <div class="day-tabs" id="dayTabs"></div>
+      <div id="dayPanels"></div>
+    </div>
+
+    <!-- TRANSLATE -->
+    <div class="panel" id="panel-translate">
+      <div class="card">
+        <div class="card-title">🌐 Traducteur <span style="font-size:10px;color:var(--muted)">(connexion requise)</span></div>
+        <div class="lang-row">
+          <div class="lang-badge">🇫🇷 FR</div>
+          <div class="lang-arrow">→</div>
+          <div class="lang-switcher">
+            <button class="lang-btn active" id="btn-pl" onclick="setTranslateLang('pl')">🇵🇱 Polonais</button>
+            <button class="lang-btn" id="btn-en" onclick="setTranslateLang('en')">🇬🇧 Anglais</button>
+          </div>
+        </div>
+        <textarea id="translateInput" placeholder="Écris ta phrase ici..." rows="3"></textarea>
+        <button class="btn" onclick="translateText()">✨ Traduire</button>
+        <div id="translateResult" class="result-box" style="display:none"></div>
+      </div>
+      <div class="section-title">📌 Phrases — 🔊 hors-ligne ✅</div>
+      <div class="phrase-filter">
+        <button class="pf-btn active" id="pf-pl" onclick="switchPhrases('pl')">🇵🇱 Polonais</button>
+        <button class="pf-btn" id="pf-en" onclick="switchPhrases('en')">🇬🇧 Anglais</button>
+      </div>
+      <div class="phrase-grid" id="phraseList"></div>
+    </div>
+
+    <!-- CURRENCY -->
+    <div class="panel" id="panel-currency">
+      <div class="rate-live-card" id="rateCard">
+        <div style="text-align:center;padding:10px;color:var(--muted);font-size:12px"><div class="spinner"></div><br><br>Chargement taux en temps réel...</div>
+      </div>
+      <div class="card">
+        <div class="card-title">💱 Convertisseur</div>
+        <div class="currency-inputs">
+          <div class="currency-field"><label id="label-from">🇪🇺 Euro (EUR)</label><input type="number" id="amountFrom" value="10" min="0" oninput="convert('from')"></div>
+          <div class="swap-btn" onclick="swapCurrency()">⇄</div>
+          <div class="currency-field"><label id="label-to">🇵🇱 Złoty (PLN)</label><input type="number" id="amountTo" value="" min="0" oninput="convert('to')"></div>
+        </div>
+        <div class="quick-amounts">
+          <div class="amount-chip" onclick="quickAmount(5)">5€</div>
+          <div class="amount-chip" onclick="quickAmount(10)">10€</div>
+          <div class="amount-chip" onclick="quickAmount(20)">20€</div>
+          <div class="amount-chip" onclick="quickAmount(50)">50€</div>
+          <div class="amount-chip" onclick="quickAmount(100)">100€</div>
+          <div class="amount-chip" onclick="quickAmount(200)">200€</div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">💡 Prix à Cracovie</div><div class="tips-table" id="priceGuide"></div></div>
+      <div class="card">
+        <div class="card-title">💳 Conseils</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.9">
+          🏧 Retire en <strong style="color:var(--text)">PLN</strong> aux DAB locaux (pas à l'aéroport)<br>
+          💳 Visa/Mastercard acceptés partout<br>
+          💰 Pourboire <strong style="color:var(--text)">10%</strong> au restaurant<br>
+          📱 <strong style="color:var(--text)">Revolut</strong> = zéro frais en PLN
+        </div>
+      </div>
+    </div>
+
+    <!-- LIEUX -->
+    <div class="panel" id="panel-map">
+      <a href="https://maps.google.com/?q=Cracovie,Pologne" target="_blank" class="map-open-btn">🗺️ Ouvrir Google Maps — Cracovie</a>
+      <div class="poi-filters">
+        <div class="filter-chip active" onclick="filterPOI('all',this)">Tout</div>
+        <div class="filter-chip" onclick="filterPOI('sight',this)">🏛️ Monuments</div>
+        <div class="filter-chip" onclick="filterPOI('veg',this)">🥦 Végétarien</div>
+        <div class="filter-chip" onclick="filterPOI('restaurant',this)">🍽️ Restos</div>
+        <div class="filter-chip" onclick="filterPOI('cafe',this)">☕ Cafés</div>
+      </div>
+      <div class="poi-list" id="poiList"></div>
+    </div>
+
+    <!-- TRANSPORT -->
+    <div class="panel" id="panel-transport">
+      <div class="ticket-card">
+        <div class="card-title">🎫 Tarifs tickets (hors-ligne ✅)</div>
+        <div class="ticket-grid">
+          <div class="ticket-item"><div class="ticket-price">3 PLN</div><div class="ticket-label">Ticket 20 min</div></div>
+          <div class="ticket-item"><div class="ticket-price">4 PLN</div><div class="ticket-label">Ticket 40 min</div></div>
+          <div class="ticket-item"><div class="ticket-price">5 PLN</div><div class="ticket-label">Ticket 60 min</div></div>
+          <div class="ticket-item"><div class="ticket-price">15 PLN</div><div class="ticket-label">Pass 24h</div></div>
+          <div class="ticket-item"><div class="ticket-price">24 PLN</div><div class="ticket-label">Pass 48h</div></div>
+          <div class="ticket-item"><div class="ticket-price">36 PLN</div><div class="ticket-label">Pass 72h</div></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px">💡 Valide trams ET bus · Achète dans les distributeurs aux arrêts ou dans l'app Jakdojade</div>
+      </div>
+
+      <div class="section-title">🚊 Lignes de tram utiles</div>
+      <div class="tram-line">
+        <div class="tram-line-top"><div class="tram-badge tram">1</div><div><div class="tram-name">Tram 1 — Wzgórza Krzesławickie</div><div class="tram-route">Nowa Huta ↔ Centre ↔ Salwator</div></div></div>
+        <div class="tram-stops"><span class="tram-stop highlight">Wawel</span><span class="tram-stop highlight">Rynek (Centre)</span><span class="tram-stop">Salwator</span><span class="tram-stop">Nowa Huta</span></div>
+      </div>
+      <div class="tram-line">
+        <div class="tram-line-top"><div class="tram-badge tram">3</div><div><div class="tram-name">Tram 3 — Krowodrza Górka</div><div class="tram-route">Gare Centrale ↔ Kazimierz ↔ Podgórze</div></div></div>
+        <div class="tram-stops"><span class="tram-stop highlight">Gare Centrale</span><span class="tram-stop highlight">Kazimierz</span><span class="tram-stop highlight">Podgórze</span></div>
+      </div>
+      <div class="tram-line">
+        <div class="tram-line-top"><div class="tram-badge tram">6</div><div><div class="tram-name">Tram 6 — Borek Fałęcki</div><div class="tram-route">Centre ↔ Kazimierz ↔ Muzeum Schindlera</div></div></div>
+        <div class="tram-stops"><span class="tram-stop highlight">Place Matejki</span><span class="tram-stop highlight">Kazimierz</span><span class="tram-stop highlight">Muzeum Schindlera</span></div>
+      </div>
+      <div class="tram-line">
+        <div class="tram-line-top"><div class="tram-badge tram">8</div><div><div class="tram-name">Tram 8 — Bronowice</div><div class="tram-route">Gare ↔ Rynek ↔ Bronowice</div></div></div>
+        <div class="tram-stops"><span class="tram-stop highlight">Gare Centrale</span><span class="tram-stop highlight">Rynek Główny</span><span class="tram-stop">Bronowice</span></div>
+      </div>
+
+      <div class="section-title">🚌 Bus essentiels</div>
+      <div class="tram-line">
+        <div class="tram-line-top"><div class="tram-badge bus">292</div><div><div class="tram-name">Bus 292 — Aéroport</div><div class="tram-route">Gare Centrale ↔ Aéroport Jean-Paul II</div></div></div>
+        <div class="tram-stops"><span class="tram-stop highlight">Gare Centrale</span><span class="tram-stop">→ 60 min →</span><span class="tram-stop highlight">Aéroport ✈️</span></div>
+      </div>
+      <div class="tram-line">
+        <div class="tram-line-top"><div class="tram-badge bus">304</div><div><div class="tram-name">Bus 304 — Wieliczka</div><div class="tram-route">Kraków Mały Rynek ↔ Mine de sel</div></div></div>
+        <div class="tram-stops"><span class="tram-stop highlight">Mały Rynek</span><span class="tram-stop">→ 40 min →</span><span class="tram-stop highlight">Wieliczka ⛏️</span></div>
+      </div>
+
+      <div class="section-title">📱 Applications transport</div>
+      <div class="card" style="padding:12px">
+        <div class="app-row"><div class="app-icon">🚌</div><div class="app-info"><div class="app-name">Jakdojade</div><div class="app-desc">Itinéraires trams & bus en temps réel. L'app officielle de Cracovie.</div></div></div>
+        <div class="app-row"><div class="app-icon">🚕</div><div class="app-info"><div class="app-name">Bolt</div><div class="app-desc">VTC moins cher qu'Uber. Course moyenne 15–25 PLN en ville.</div></div></div>
+        <div class="app-row"><div class="app-icon">🚗</div><div class="app-info"><div class="app-name">Uber</div><div class="app-desc">Alternative à Bolt. Légèrement plus cher mais disponible partout.</div></div></div>
+        <div class="app-row"><div class="app-icon">🚲</div><div class="app-info"><div class="app-name">Wavelo (vélo)</div><div class="app-desc">Vélos en libre-service. 1ère heure gratuite avec abonnement journalier 10 PLN.</div></div></div>
+      </div>
+    </div>
+
+    <!-- EVENTS -->
+    <div class="panel" id="panel-events">
+      <div class="card" style="background:linear-gradient(135deg,var(--surface),rgba(139,108,247,0.06));border-color:rgba(139,108,247,0.2);margin-bottom:10px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-size:32px">🎭</div>
+          <div><div style="font-size:14px;font-weight:500">Mars à Cracovie</div><div style="font-size:11px;color:var(--muted)">Ton séjour : 6–10 mars 2026</div><div style="font-size:11px;color:var(--green)">Basse saison = moins de monde ✓</div></div>
+        </div>
+      </div>
+
+      <div class="section-title">🎪 Événements pendant ton séjour</div>
+
+      <a href="https://filharmonia.krakow.pl" target="_blank" class="event-card">
+        <div class="event-date"><div class="e-day">6–10</div><div class="e-month">MARS</div></div>
+        <div class="event-info">
+          <div class="event-name">🎻 Philharmonie de Cracovie</div>
+          <div class="event-desc">Concerts classiques dans la salle historique. Programme varié : symphonies, récitals. Expérience unique dans un cadre magnifique.</div>
+          <div class="event-meta"><span class="em-type">Musique classique</span><span>📍 ul. Zwierzyniecka 1</span><span>💰 30–80 PLN</span></div>
+        </div>
+      </a>
+
+      <a href="https://www.krakow.pl" target="_blank" class="event-card">
+        <div class="event-date"><div class="e-day">7–8</div><div class="e-month">MARS</div></div>
+        <div class="event-info">
+          <div class="event-name">🎨 Galeries ouvertes Kazimierz</div>
+          <div class="event-desc">Le weekend, de nombreuses galeries d'art de Kazimierz ouvrent leurs portes gratuitement avec parfois des vernissages.</div>
+          <div class="event-meta"><span class="em-type">Art & Culture</span><span>📍 Kazimierz</span><span>💰 Gratuit</span></div>
+        </div>
+      </a>
+
+      <a href="https://www.cracoviamaraton.pl" target="_blank" class="event-card">
+        <div class="event-date"><div class="e-day">Mars</div><div class="e-month">2026</div></div>
+        <div class="event-info">
+          <div class="event-name">🏃 Marché du Printemps</div>
+          <div class="event-desc">Marchés saisonniers avec producteurs locaux, artisans, street food polonaise. Ambiance festive sur la Place du Marché.</div>
+          <div class="event-meta"><span class="em-type">Marché</span><span>📍 Rynek Główny</span><span>💰 Gratuit</span></div>
+        </div>
+      </a>
+
+      <div class="section-title">🌙 Vie nocturne</div>
+      <div class="card">
+        <div class="card-title">🍺 Les meilleurs bars</div>
+        <div style="font-size:12px;color:var(--muted);line-height:2">
+          🎵 <strong style="color:var(--text)">Alchemia</strong> — Bar bohème légendaire, concerts live<br>
+          ✂️ <strong style="color:var(--text)">Singer Café</strong> — Tables en machines à coudre Singer<br>
+          🍷 <strong style="color:var(--text)">Bunkier Sztuki</strong> — Bar dans un bunker design<br>
+          🎸 <strong style="color:var(--text)">Klub Piękny Pies</strong> — Concerts indie et jazz<br>
+          🌿 <strong style="color:var(--text)">Propaganda</strong> — Décor communiste vintage, fun !
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">💡 Conseils sorties</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.9">
+          🕙 Les bars ouvrent vers 18h, animent jusqu'à 2–3h<br>
+          🍺 Happy hour souvent 17h–20h (-50% bières)<br>
+          🎟️ Vérifier <strong style="color:var(--text)">eventim.pl</strong> pour les concerts<br>
+          📱 <strong style="color:var(--text)">Krakow.pl</strong> = agenda officiel de la ville<br>
+          🎭 Théâtre Słowacki = spectacles en polonais mais salle magnifique
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOPPING -->
+    <div class="panel" id="panel-shopping">
+      <div class="card" style="background:linear-gradient(135deg,var(--surface),rgba(201,168,76,0.06));border-color:rgba(201,168,76,0.2);margin-bottom:10px">
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px">🛍️ Guide souvenirs & shopping</div>
+        <div style="font-size:11px;color:var(--muted)">Quoi acheter, où acheter, et combien payer</div>
+      </div>
+
+      <div class="section-title">🎁 Souvenirs incontournables</div>
+
+      <div class="shop-item">
+        <div class="shop-top"><div class="shop-emoji">💎</div><div><div class="shop-name">Ambre polonais (Bursztyn)</div><div class="shop-price">20–200 PLN selon pièce</div></div></div>
+        <div class="shop-desc">La Pologne est le 1er producteur mondial d'ambre. Bijoux, colliers, broches. Qualité incomparable et prix bien inférieurs à la France.</div>
+        <div class="shop-where">📍 Marché Sukiennice (Place du Marché) · Rue Floriańska</div>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-top"><div class="shop-emoji">🧂</div><div><div class="shop-name">Sel sculpté de Wieliczka</div><div class="shop-price">15–60 PLN</div></div></div>
+        <div class="shop-desc">Sculptures, statuettes, bougeoirs taillés dans le sel de la mine UNESCO. Cadeau unique et authentique à ramener.</div>
+        <div class="shop-where">📍 Boutique de la mine · Magasins centre-ville</div>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-top"><div class="shop-emoji">🦬</div><div><div class="shop-name">Vodka Żubrówka</div><div class="shop-price">25–45 PLN (0.5L)</div></div></div>
+        <div class="shop-desc">La vodka à l'herbe de bison. Impossible à trouver à ce prix en France. Aussi : Wyborowa, Belvedere, Chopin.</div>
+        <div class="shop-where">📍 Supermarché Biedronka · Carrefour · Duty-free aéroport</div>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-top"><div class="shop-emoji">🍫</div><div><div class="shop-name">Chocolats & bonbons Wawel</div><div class="shop-price">8–25 PLN</div></div></div>
+        <div class="shop-desc">La marque de chocolat polonaise la plus célèbre depuis 1898. Krówki (caramels), chocolats fourrés, dragées. Parfaits comme cadeaux.</div>
+        <div class="shop-where">📍 Boutiques Wawel dans tout le centre · Supermarchés</div>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-top"><div class="shop-emoji">🏺</div><div><div class="shop-name">Céramiques & poteries</div><div class="shop-price">20–150 PLN</div></div></div>
+        <div class="shop-desc">Vaisselle peinte à la main dans le style boleslawiecka (bleu et blanc). Authentique artisanat polonais, très résistant.</div>
+        <div class="shop-where">📍 Marché Sukiennice · Boutiques rue Grodzka</div>
+      </div>
+
+      <div class="shop-item">
+        <div class="shop-top"><div class="shop-emoji">🌿</div><div><div class="shop-name">Cosmétiques naturels polonais</div><div class="shop-price">15–50 PLN</div></div></div>
+        <div class="shop-desc">Marques polonaises Ziaja, Eveline, Bielenda — excellente qualité, prix dérisoires vs marques françaises. Crèmes, sérums, masques.</div>
+        <div class="shop-where">📍 Drogerie Natura · Rossmann · Supermarché</div>
+      </div>
+
+      <div class="section-title">🏪 Où faire du shopping</div>
+      <div class="card" style="padding:12px">
+        <div class="app-row"><div class="app-icon">🏛️</div><div class="app-info"><div class="app-name">Sukiennice (Halle aux Draps)</div><div class="app-desc">Marché artisanat au cœur de la Place du Marché. Ambre, bijoux, souvenirs. Plus touristique mais pratique.</div></div></div>
+        <div class="app-row"><div class="app-icon">🛒</div><div class="app-info"><div class="app-name">Biedronka / Lidl</div><div class="app-desc">Supermarchés polonais. Meilleur endroit pour alcool, chocolats, cosmétiques au vrai prix local.</div></div></div>
+        <div class="app-row"><div class="app-icon">🎨</div><div class="app-info"><div class="app-name">Rue Grodzka & Floriańska</div><div class="app-desc">Galeries d'art, librairies, boutiques artisanales. Plus authentique que les zones très touristiques.</div></div></div>
+        <div class="app-row"><div class="app-icon">🌿</div><div class="app-info"><div class="app-name">Marché de Kazimierz (Nowy)</div><div class="app-desc">Marché vintage, friperies, artisanat local. Parfait le weekend matin pour des trouvailles uniques.</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💡 Astuces shopping</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.9">
+          🚫 Évite les boutiques "SOUVENIR" en gros rouge<br>
+          ✅ Préfère les artisans locaux dans les ruelles<br>
+          💰 Marchande gentiment aux marchés<br>
+          🏷️ TVA remboursable si achats +500 PLN (Tax Free)<br>
+          🎒 Laisse de la place dans ta valise !
+        </div>
+      </div>
+    </div>
+
+    <!-- INFO -->
+    <div class="panel" id="panel-info">
+      <div class="card"><div class="card-title">🚨 Urgences</div>
+        <div class="emergency-grid">
+          <a href="tel:112" class="emergency-item"><div class="e-icon">🆘</div><span class="e-label">Urgences EU</span><span class="e-num">112</span></a>
+          <a href="tel:997" class="emergency-item"><div class="e-icon">👮</div><span class="e-label">Police</span><span class="e-num">997</span></a>
+          <a href="tel:998" class="emergency-item"><div class="e-icon">🚒</div><span class="e-label">Pompiers</span><span class="e-num">998</span></a>
+          <a href="tel:999" class="emergency-item"><div class="e-icon">🚑</div><span class="e-label">Ambulance</span><span class="e-num">999</span></a>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">✈️ Infos pratiques</div>
+        <div style="font-size:12px;color:var(--muted);line-height:2">
+          🕐 <strong style="color:var(--text)">Fuseau :</strong> UTC+1 (même qu'en France)<br>
+          🌐 <strong style="color:var(--text)">WiFi :</strong> Très bien couvert en centre-ville<br>
+          🔌 <strong style="color:var(--text)">Prise :</strong> Type E ✓ (compatible France)<br>
+          💊 <strong style="color:var(--text)">Pharmacie :</strong> "Apteka" — 24h en centre<br>
+          🏥 <strong style="color:var(--text)">Hôpital :</strong> Szpital Uniwersytecki — ul. Kopernika
+        </div>
+      </div>
+      <div class="card"><div class="card-title">🏙️ Quartiers</div>
+        <div style="font-size:12px;color:var(--muted);line-height:2">
+          🏰 <strong style="color:var(--gold-light)">Stare Miasto</strong> — Centre historique<br>
+          ✡️ <strong style="color:var(--gold-light)">Kazimierz</strong> — Bars & restos branchés<br>
+          🏭 <strong style="color:var(--gold-light)">Podgórze</strong> — Usine Schindler, art<br>
+          🎓 <strong style="color:var(--gold-light)">Nowa Huta</strong> — Architecture soviétique
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let liveRate = 4.27, swapped = false, translateLang = 'pl', phraseLang = 'pl';
+
+const itinerary = [
+  { title:"Jour 1 — Arrivée & Vieille Ville", date:"Ven. 6 mars", theme:"Installe-toi et découvre le cœur historique 🌇", budget:"Budget estimé : 30–50€", steps:[
+    {time:"Après-midi",emoji:"🏨",name:"Check-in hôtel",desc:"Idéalement Stare Miasto (centre) ou Kazimierz (branché, -30%).",tip:"💡 Kazimierz = ambiance unique et moins cher",tags:[],dot:"",maps:"https://maps.google.com/?q=Stare+Miasto+Krakow"},
+    {time:"17h00",emoji:"⛪",name:"Place du Marché — Rynek Główny",desc:"La plus grande place médiévale d'Europe ! Halle aux Draps, Église Sainte-Marie.",tip:"💡 Entrée Halle aux Draps gratuite",tags:["must","free"],dot:"",maps:"https://maps.google.com/?q=Rynek+Glowny+Krakow"},
+    {time:"18h30",emoji:"🚶",name:"Balade rue Floriańska",desc:"La plus belle rue piétonne. Remparts et Porte de Florian au coucher du soleil.",tip:"💡 Coucher de soleil depuis les remparts = magnifique",tags:["free"],dot:"",maps:"https://maps.google.com/?q=Florianska+Street+Krakow"},
+    {time:"19h30",emoji:"🥟",name:"Dîner : Pierogi Różne",desc:"Temple des pierogi ! Garnitures végé : champignons & fromage, épinards, myrtilles.",tip:"💡 Prends le sampler végé",tags:["veg"],dot:"food",maps:"https://maps.google.com/?q=Pierogi+Rozne+Krakow"},
+    {time:"21h00",emoji:"🍺",name:"Verre à Kazimierz",desc:"Bar Alchemia (bohème underground) ou Singer (tables en machines à coudre).",tip:"💡 Bière polonaise Żywiec = 7–10 PLN",tags:[],dot:"",maps:"https://maps.google.com/?q=Kazimierz+Krakow"},
+  ]},
+  { title:"Jour 2 — Wawel & Kazimierz", date:"Sam. 7 mars", theme:"La journée royale et culturelle 🏰", budget:"Budget estimé : 40–60€", steps:[
+    {time:"08h30",emoji:"☕",name:"Petit-déj : Café Camelot",desc:"Cave médiévale magique. Gâteaux maison incroyables.",tip:"💡 Arrive tôt le weekend",tags:[],dot:"food",maps:"https://maps.google.com/?q=Cafe+Camelot+Krakow"},
+    {time:"10h00",emoji:"🏰",name:"Château Royal du Wawel",desc:"Appartements royaux, cathédrale, vue sur la Vistule. Prévoir 2–3h.",tip:"💡 RÉSERVE EN LIGNE — billets épuisés sur place !",tags:["must"],dot:"",maps:"https://maps.google.com/?q=Wawel+Castle+Krakow"},
+    {time:"13h00",emoji:"🥦",name:"Déjeuner : Glonojad",desc:"Buffet végé au poids avec rotation quotidienne. Très abordable !",tip:"💡 Plat complet 15–20 PLN",tags:["veg"],dot:"food",maps:"https://maps.google.com/?q=Glonojad+Krakow"},
+    {time:"15h00",emoji:"✡️",name:"Quartier Kazimierz",desc:"Rue Szeroka, synagogues, galeries d'art, street art.",tip:"💡 Musée ethnographique = très intéressant (12 PLN)",tags:[],dot:"",maps:"https://maps.google.com/?q=Kazimierz+Krakow"},
+    {time:"19h00",emoji:"🧆",name:"Dîner : Hamsa Restaurant",desc:"Cuisine israélienne-végé haut de gamme. Houmous, falafels, mezze.",tip:"💡 Réservation recommandée le weekend",tags:["veg"],dot:"food",maps:"https://maps.google.com/?q=Hamsa+Restaurant+Krakow"},
+  ]},
+  { title:"Jour 3 — Podgórze & Art", date:"Dim. 8 mars", theme:"Histoire moderne et émotion 🎨", budget:"Budget estimé : 35–50€", steps:[
+    {time:"09h00",emoji:"🍰",name:"Petit-déj : Massolit Books & Café",desc:"Librairie-café anglophone légendaire et cosy.",tip:"💡 Parfait pour planifier ta journée",tags:[],dot:"food",maps:"https://maps.google.com/?q=Massolit+Books+Cafe+Krakow"},
+    {time:"10h30",emoji:"🏭",name:"Musée Usine Schindler",desc:"Parmi les meilleurs musées WWII en Europe. Très immersif. 2h minimum.",tip:"💡 RÉSERVATION OBLIGATOIRE sur le site de la ville",tags:["must"],dot:"",maps:"https://maps.google.com/?q=Schindler+Factory+Museum+Krakow"},
+    {time:"13h00",emoji:"🥗",name:"Déjeuner : Momo Restaurant",desc:"Le meilleur végétarien de Cracovie. Menu change chaque semaine.",tip:"💡 Réserve si possible",tags:["veg"],dot:"food",maps:"https://maps.google.com/?q=Momo+Restaurant+Krakow"},
+    {time:"15h00",emoji:"🐉",name:"Grotte du Dragon & Remparts",desc:"Grotte légendaire avec dragon ! Vue panoramique depuis les remparts.",tip:"💡 Grotte = 9 PLN. Remparts gratuits",tags:["free"],dot:"",maps:"https://maps.google.com/?q=Dragon+Cave+Krakow"},
+    {time:"19h30",emoji:"🥬",name:"Dîner : Vega Restaurant",desc:"100% vegan, options sans gluten. Cuisine polonaise revisitée.",tip:"💡 Portions généreuses et prix très doux",tags:["veg"],dot:"food",maps:"https://maps.google.com/?q=Vega+Restaurant+Krakow"},
+  ]},
+  { title:"Jour 4 — Mine de Wieliczka", date:"Lun. 9 mars", theme:"Excursion UNESCO sous la terre ⛏️", budget:"Budget estimé : 40–55€", steps:[
+    {time:"08h00",emoji:"🚌",name:"Bus 304 vers Wieliczka",desc:"Depuis Kraków Mały Rynek. Trajet 40 min, 3 PLN.",tip:"💡 Évite les taxis privés qui surfacturent",tags:[],dot:"transport",maps:"https://maps.google.com/?q=Wieliczka+Salt+Mine"},
+    {time:"09h15",emoji:"⛏️",name:"Mine de sel de Wieliczka",desc:"137m sous terre, cathédrale en sel ! Visite guidée 2h30.",tip:"💡 Réserve sur wieliczka.eu EN FRANÇAIS",tags:["must"],dot:"",maps:"https://maps.google.com/?q=Wieliczka+Salt+Mine"},
+    {time:"12h30",emoji:"🥗",name:"Déjeuner dans la mine",desc:"Restaurant 135m sous terre ! Expérience unique.",tip:"💡 Souvenir inoubliable",tags:[],dot:"food",maps:"https://maps.google.com/?q=Wieliczka"},
+    {time:"14h30",emoji:"🚌",name:"Retour à Cracovie",desc:"Bus retour vers le centre. Temps libre.",tags:[],dot:"transport",maps:"https://maps.google.com/?q=Krakow+center"},
+    {time:"19h30",emoji:"🌸",name:"Dîner : Do Formy",desc:"Végétarien tendance, cuisine saisonnière créative.",tip:"💡 Réservation recommandée",tags:["veg"],dot:"food",maps:"https://maps.google.com/?q=Do+Formy+Krakow"},
+  ]},
+  { title:"Jour 5 — Départ", date:"Mar. 10 mars", theme:"Dernière matinée avant de rentrer ✈️", budget:"Budget estimé : 20–35€", steps:[
+    {time:"08h30",emoji:"☕",name:"Dernier café sur la Place",desc:"Profite de l'ambiance matinale sur la Place du Marché.",tip:"💡 Le calme du matin est unique",tags:[],dot:"food",maps:"https://maps.google.com/?q=Rynek+Glowny+Krakow"},
+    {time:"09h30",emoji:"🛍️",name:"Derniers achats",desc:"Vodka Żubrówka, chocolats Wawel, sel sculpté, ambre.",tip:"💡 Supermarché Biedronka pour alimentaires moins chers",tags:[],dot:"",maps:"https://maps.google.com/?q=Stare+Miasto+Krakow"},
+    {time:"11h30",emoji:"🚕",name:"Bolt vers l'aéroport",desc:"15km du centre. Bolt = 35–45 PLN. Bus 292 = 4 PLN (60 min).",tip:"💡 Compte 2h avant le vol",tags:[],dot:"transport",maps:"https://maps.google.com/?q=Krakow+Airport"},
+  ]},
+];
+
+const phrases = [
+  {fr:"Bonjour",pl:"Dzień dobry",phon_pl:"dj-yen dob-ry",en:"Hello",phon_en:"heh-loh"},
+  {fr:"Bonsoir",pl:"Dobry wieczór",phon_pl:"dob-ry vye-choor",en:"Good evening",phon_en:"good eev-ning"},
+  {fr:"Merci beaucoup",pl:"Dziękuję bardzo",phon_pl:"djenk-oo-yeh bar-dzo",en:"Thank you very much",phon_en:"tank you very mach"},
+  {fr:"S'il vous plaît",pl:"Proszę",phon_pl:"pro-sheh",en:"Please",phon_en:"pleez"},
+  {fr:"Oui / Non",pl:"Tak / Nie",phon_pl:"tak / nyeh",en:"Yes / No",phon_en:"yes / no"},
+  {fr:"Excusez-moi",pl:"Przepraszam",phon_pl:"pcheh-pra-sham",en:"Excuse me",phon_en:"ex-kyouz mee"},
+  {fr:"Combien ça coûte ?",pl:"Ile to kosztuje?",phon_pl:"ee-leh to kosh-too-yeh?",en:"How much is it?",phon_en:"hao mach iz it?"},
+  {fr:"Plats végétariens ?",pl:"Dania wegetariańskie?",phon_pl:"da-nia veh-geta-rian-ské?",en:"Vegetarian dishes?",phon_en:"vedj-teh-rian dishes?"},
+  {fr:"Sans viande s'il vous plaît",pl:"Bez mięsa proszę",phon_pl:"bez myen-sa pro-sheh",en:"No meat please",phon_en:"no meet pleez"},
+  {fr:"Je suis végétarien",pl:"Jestem wegetarianinem",phon_pl:"yes-tem ve-geh-ta-ria-ni-nem",en:"I am vegetarian",phon_en:"ai am vedj-teh-rian"},
+  {fr:"L'addition s'il vous plaît",pl:"Poproszę rachunek",phon_pl:"po-pro-sheh ra-hoo-nek",en:"The bill please",phon_en:"de bil pleez"},
+  {fr:"Où sont les toilettes ?",pl:"Gdzie są toalety?",phon_pl:"gdjé son to-a-lé-ty?",en:"Where is the bathroom?",phon_en:"wher iz de bath-room?"},
+  {fr:"Je ne comprends pas",pl:"Nie rozumiem",phon_pl:"nyeh ro-zoo-myem",en:"I don't understand",phon_en:"ai dont an-der-stand"},
+  {fr:"Un ticket s'il vous plaît",pl:"Jeden bilet proszę",phon_pl:"ye-den bi-let pro-sheh",en:"One ticket please",phon_en:"wan ti-ket pleez"},
+  {fr:"C'est délicieux !",pl:"To jest pyszne!",phon_pl:"to yest pysh-neh!",en:"It's delicious!",phon_en:"its de-li-shus!"},
+  {fr:"Aidez-moi !",pl:"Pomocy!",phon_pl:"po-mo-tsy!",en:"Help me!",phon_en:"help mee!"},
+  {fr:"Je suis perdu(e)",pl:"Zgubiłem się",phon_pl:"zgoo-bi-wem shyeh",en:"I'm lost",phon_en:"aim lost"},
+  {fr:"Appelez la police !",pl:"Proszę zadzwonić na policję!",phon_pl:"pro-sheh za-dzvo-nitsh na po-lits-yeh!",en:"Call the police!",phon_en:"kol de po-lees!"},
+  {fr:"Santé !",pl:"Na zdrowie!",phon_pl:"na zdro-vyeh!",en:"Cheers!",phon_en:"tcheerz!"},
+];
+
+const prices = [
+  {label:"Kebab / Zapiekanka",eur:"1.5–3€",pln:"7–13 PLN"},
+  {label:"Menu végé resto",eur:"5–8€",pln:"22–35 PLN"},
+  {label:"Bière polonaise 50cl",eur:"1.5–2.5€",pln:"7–11 PLN"},
+  {label:"Café / Latte",eur:"1.5–3€",pln:"7–13 PLN"},
+  {label:"Pierogi végétariens",eur:"3–6€",pln:"13–26 PLN"},
+  {label:"Ticket tram/bus",eur:"0.70€",pln:"3 PLN"},
+  {label:"Bolt (taxi app) 5km",eur:"3–5€",pln:"13–22 PLN"},
+  {label:"Mine de Wieliczka",eur:"15–20€",pln:"65–85 PLN"},
+  {label:"Musée Schindler",eur:"5€",pln:"21 PLN"},
+];
+
+const pois = [
+  {cat:"sight",emoji:"🏰",name:"Château Royal du Wawel",desc:"Ancienne résidence royale. Appartements, cathédrale, vue panoramique sur la Vistule.",tags:["Incontournable","must"],rating:"⭐ 4.8",address:"Wawel 5, Stare Miasto",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Wawel_Castle_-_May_2016.jpg/800px-Wawel_Castle_-_May_2016.jpg",maps:"https://maps.google.com/?q=Wawel+Castle+Krakow"},
+  {cat:"sight",emoji:"⛪",name:"Place du Marché (Rynek Główny)",desc:"La plus grande place médiévale d'Europe. Halle aux Draps, Église Sainte-Marie.",tags:["Incontournable","must"],rating:"⭐ 4.9",address:"Rynek Główny, Stare Miasto",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Krakow_rynek2.jpg/800px-Krakow_rynek2.jpg",maps:"https://maps.google.com/?q=Rynek+Glowny+Krakow"},
+  {cat:"sight",emoji:"✡️",name:"Quartier de Kazimierz",desc:"Ancien quartier juif animé de bars branchés, galeries d'art et synagogues historiques.",tags:["Culturel","Incontournable"],rating:"⭐ 4.7",address:"Kazimierz, Kraków",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Kazimierz_w_Krakowie.jpg/800px-Kazimierz_w_Krakowie.jpg",maps:"https://maps.google.com/?q=Kazimierz+Krakow"},
+  {cat:"sight",emoji:"⛏️",name:"Mine de sel de Wieliczka",desc:"Site UNESCO à 30min. 137m sous terre, cathédrale en sel. Visite guidée en français.",tags:["UNESCO","must"],rating:"⭐ 4.8",address:"Wieliczka (30 min en bus 304)",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Wielicka_salt_mine.jpg/800px-Wielicka_salt_mine.jpg",maps:"https://maps.google.com/?q=Wieliczka+Salt+Mine"},
+  {cat:"sight",emoji:"🏭",name:"Musée Usine Schindler",desc:"L'un des meilleurs musées WWII d'Europe. Très immersif et émouvant. Réservation obligatoire.",tags:["Historique","must"],rating:"⭐ 4.8",address:"ul. Lipowa 4, Podgórze",img:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Fabryka_Schindlera_2011.jpg/800px-Fabryka_Schindlera_2011.jpg",maps:"https://maps.google.com/?q=Schindler+Factory+Krakow"},
+  {cat:"veg",emoji:"🥦",name:"Momo Restaurant",desc:"LE meilleur végétarien de Cracovie. Menu créatif hebdomadaire.",tags:["Végétarien","Vegan"],rating:"⭐ 4.7",address:"ul. Dietla 49, Kazimierz",img:"",maps:"https://maps.google.com/?q=Momo+Restaurant+Krakow"},
+  {cat:"veg",emoji:"🌱",name:"Glonojad",desc:"Buffet végé au poids. Rotation quotidienne. Prix imbattables.",tags:["Végétarien","Buffet"],rating:"⭐ 4.5",address:"Pl. Matejki 2, Stare Miasto",img:"",maps:"https://maps.google.com/?q=Glonojad+Krakow"},
+  {cat:"veg",emoji:"🧆",name:"Hamsa Restaurant",desc:"Cuisine israélienne végé à Kazimierz. Houmous, falafels, mezze.",tags:["Végétarien","Vegan"],rating:"⭐ 4.6",address:"ul. Szeroka 2, Kazimierz",img:"",maps:"https://maps.google.com/?q=Hamsa+Restaurant+Krakow"},
+  {cat:"veg",emoji:"🌿",name:"Green Way",desc:"Chaîne vegan rapide. Salades, burgers végé. Très abordable.",tags:["Vegan","Rapide"],rating:"⭐ 4.3",address:"ul. Floriańska 9, Stare Miasto",img:"",maps:"https://maps.google.com/?q=Green+Way+Krakow"},
+  {cat:"veg",emoji:"🥬",name:"Vega Restaurant",desc:"100% vegan, options sans gluten. Cuisine polonaise revisitée.",tags:["Vegan","Sans gluten"],rating:"⭐ 4.4",address:"ul. Krupnicza 22, Stare Miasto",img:"",maps:"https://maps.google.com/?q=Vega+Restaurant+Krakow"},
+  {cat:"veg",emoji:"🌸",name:"Do Formy",desc:"Végétarien tendance, cuisine saisonnière créative, belle déco.",tags:["Végétarien"],rating:"⭐ 4.6",address:"ul. Józefa 28, Kazimierz",img:"",maps:"https://maps.google.com/?q=Do+Formy+Krakow"},
+  {cat:"restaurant",emoji:"🍽️",name:"Starka Restaurant",desc:"Cuisine polonaise raffinée. Pierogi, Żurek, Bigos dans une cave élégante.",tags:["Polonais"],rating:"⭐ 4.6",address:"ul. Józefa 14, Kazimierz",img:"",maps:"https://maps.google.com/?q=Starka+Restaurant+Krakow"},
+  {cat:"restaurant",emoji:"🥟",name:"Pierogi Różne",desc:"Temple des pierogi ! Garnitures végétariennes disponibles.",tags:["Polonais","Option végé"],rating:"⭐ 4.6",address:"ul. Sławkowska 32, Stare Miasto",img:"",maps:"https://maps.google.com/?q=Pierogi+Rozne+Krakow"},
+  {cat:"cafe",emoji:"☕",name:"Café Camelot",desc:"Cave médiévale magique. Gâteaux maison incroyables.",tags:["Historique","Cosy"],rating:"⭐ 4.7",address:"ul. Tomasza 17, Stare Miasto",img:"",maps:"https://maps.google.com/?q=Cafe+Camelot+Krakow"},
+  {cat:"cafe",emoji:"🍰",name:"Massolit Books & Café",desc:"Librairie-café anglophone légendaire et cosy.",tags:["Librairie"],rating:"⭐ 4.6",address:"ul. Felicjanek 4, Stare Miasto",img:"",maps:"https://maps.google.com/?q=Massolit+Books+Cafe+Krakow"},
+];
+
+window.onload = () => { loadWeather(); loadLiveRate(); renderItinerary(); renderPhrases(); renderPrices(); renderPOIs('all'); };
+
+function showTab(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  el.classList.add('active');
+}
+
+const dayNames = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+function getWI(c){if(c===0)return'☀️';if(c<=2)return'🌤️';if(c<=3)return'⛅';if(c<=48)return'🌫️';if(c<=67)return'🌧️';if(c<=77)return'❄️';if(c<=82)return'🌦️';return'⛈️';}
+function getWD(c){if(c===0)return'Ciel dégagé';if(c<=2)return'Peu nuageux';if(c<=3)return'Nuageux';if(c<=48)return'Brouillard';if(c<=55)return'Bruine';if(c<=67)return'Pluie';if(c<=77)return'Neige';if(c<=82)return'Averses';return'Orage';}
+
+async function loadWeather() {
+  try {
+    const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=50.0647&longitude=19.9450&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Europe%2FWarsaw&forecast_days=5');
+    const d = await res.json(); const c = d.current, dd = d.daily;
+    const fc = dd.time.map((date,i) => `<div class="forecast-item"><div class="f-day">${dayNames[new Date(date).getDay()]}</div><div class="f-icon">${getWI(dd.weathercode[i])}</div><div class="f-temp">${Math.round(dd.temperature_2m_max[i])}°/${Math.round(dd.temperature_2m_min[i])}°</div></div>`).join('');
+    document.getElementById('weatherWidget').innerHTML = `<div class="weather-card"><div style="font-size:10px;color:var(--blue);margin-bottom:8px">📍 Cracovie — Maintenant</div><div class="weather-main"><div class="weather-left"><h2>${Math.round(c.temperature_2m)}°C</h2><p>${getWD(c.weathercode)}</p></div><div class="weather-icon-big">${getWI(c.weathercode)}</div></div><div class="weather-details"><div class="weather-detail"><div class="wd-val">💧${c.relative_humidity_2m}%</div><div class="wd-label">Humidité</div></div><div class="weather-detail"><div class="wd-val">💨${Math.round(c.wind_speed_10m)}km/h</div><div class="wd-label">Vent</div></div><div class="weather-detail"><div class="wd-val">${Math.round(dd.temperature_2m_min[0])}–${Math.round(dd.temperature_2m_max[0])}°</div><div class="wd-label">Aujourd'hui</div></div></div><div class="forecast-row">${fc}</div></div>`;
+  } catch(e) {
+    document.getElementById('weatherWidget').innerHTML = `<div class="weather-card" style="text-align:center;padding:20px"><div style="font-size:12px;color:var(--muted)">🌦️ Météo indisponible hors-ligne<br><small>Le reste de l'app fonctionne ✅</small></div></div>`;
+  }
+}
+
+async function loadLiveRate() {
+  try {
+    const res = await fetch('https://api.frankfurter.app/latest?from=EUR&to=PLN');
+    const data = await res.json();
+    liveRate = data.rates.PLN;
+    const time = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'});
+    document.getElementById('rateCard').innerHTML = `<div class="rate-live-top"><div><div class="rate-live-main">1€ = ${liveRate.toFixed(4)} PLN</div><div class="rate-live-sub">Taux officiel BCE · Mis à jour ${time}</div></div><div class="rate-live-badge"><div class="rate-dot"></div>En direct</div></div><div class="rate-grid"><div class="rate-item"><div class="r-val">${(10*liveRate).toFixed(2)}</div><div class="r-label">10€ en PLN</div></div><div class="rate-item"><div class="r-val">${(50*liveRate).toFixed(2)}</div><div class="r-label">50€ en PLN</div></div><div class="rate-item"><div class="r-val">${(100*liveRate).toFixed(2)}</div><div class="r-label">100€ en PLN</div></div></div>`;
+    document.getElementById('amountTo').value = (10 * liveRate).toFixed(2);
+  } catch(e) {
+    liveRate = 4.27;
+    document.getElementById('rateCard').innerHTML = `<div class="rate-live-top"><div><div class="rate-live-main">1€ ≈ ${liveRate} PLN</div><div class="rate-live-sub">Taux estimé · Hors-ligne</div></div><div class="rate-live-badge" style="border-color:rgba(201,168,76,0.3);background:rgba(201,168,76,0.1)"><div class="rate-dot" style="background:var(--gold)"></div>Estimé</div></div>`;
+    document.getElementById('amountTo').value = (10 * liveRate).toFixed(2);
+  }
+}
+
+function convert(dir) {
+  const from = parseFloat(document.getElementById('amountFrom').value)||0;
+  const to = parseFloat(document.getElementById('amountTo').value)||0;
+  if(!swapped){ if(dir==='from') document.getElementById('amountTo').value=(from*liveRate).toFixed(2); else document.getElementById('amountFrom').value=(to/liveRate).toFixed(2); }
+  else { if(dir==='from') document.getElementById('amountTo').value=(from/liveRate).toFixed(2); else document.getElementById('amountFrom').value=(to*liveRate).toFixed(2); }
+}
+function swapCurrency() {
+  swapped=!swapped;
+  document.getElementById('label-from').textContent=swapped?'🇵🇱 Złoty (PLN)':'🇪🇺 Euro (EUR)';
+  document.getElementById('label-to').textContent=swapped?'🇪🇺 Euro (EUR)':'🇵🇱 Złoty (PLN)';
+  const a=document.getElementById('amountFrom').value;
+  document.getElementById('amountFrom').value=document.getElementById('amountTo').value;
+  document.getElementById('amountTo').value=a;
+  convert('from'); showToast('💱 Sens inversé');
+}
+function quickAmount(n){ document.getElementById('amountFrom').value=n; convert('from'); }
+function renderPrices(){ document.getElementById('priceGuide').innerHTML=prices.map(p=>`<div class="tip-row"><span class="tip-label">${p.label}</span><span class="tip-value">${p.eur} <span style="color:var(--muted);font-size:10px">(${p.pln})</span></span></div>`).join(''); }
+
+function renderItinerary() {
+  document.getElementById('dayTabs').innerHTML=itinerary.map((d,i)=>`<div class="day-tab ${i===0?'active':''}" onclick="showDay(${i},this)">${d.date}</div>`).join('');
+  document.getElementById('dayPanels').innerHTML=itinerary.map((day,i)=>`<div class="day-panel ${i===0?'active':''}" id="day-${i}"><div class="day-header"><h3>${day.title}</h3><p>${day.theme}</p><div class="day-budget">${day.budget}</div></div><div class="timeline">${day.steps.map(s=>`<div class="tl-item"><div class="tl-dot ${s.dot}"></div><div class="tl-time">${s.time}</div><div class="tl-content"><div class="tl-name">${s.emoji} ${s.name}</div><div class="tl-desc">${s.desc}</div>${s.tip?`<div class="tl-tip">${s.tip}</div>`:''}<div class="tl-tags">${s.tags.map(t=>`<span class="tl-tag ${t}">${t}</span>`).join('')}</div><a href="${s.maps}" target="_blank" class="tl-maps">📍 Maps →</a></div></div>`).join('')}</div></div>`).join('');
+}
+function showDay(i,el){ document.querySelectorAll('.day-panel').forEach(p=>p.classList.remove('active')); document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active')); document.getElementById('day-'+i).classList.add('active'); el.classList.add('active'); }
+
+function setTranslateLang(lang){ translateLang=lang; document.getElementById('btn-pl').classList.toggle('active',lang==='pl'); document.getElementById('btn-en').classList.toggle('active',lang==='en'); document.getElementById('translateResult').style.display='none'; }
+async function translateText(){
+  const text=document.getElementById('translateInput').value.trim(); if(!text)return;
+  const result=document.getElementById('translateResult'); result.style.display='block';
+  result.innerHTML='<div style="text-align:center;padding:8px"><div class="spinner"></div></div>';
+  try{
+    const pair=translateLang==='pl'?'fr|pl':'fr|en';
+    const res=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${pair}`);
+    const data=await res.json(); const flag=translateLang==='pl'?'🇵🇱':'🇬🇧';
+    result.innerHTML=`<div style="font-size:10px;color:var(--muted);margin-bottom:5px">${flag} Traduction :</div><div style="font-size:15px;font-weight:500">${data.responseData.translatedText}</div><div style="font-size:10px;color:var(--gold);font-style:italic;margin-top:5px">Maintiens appuyé pour copier</div>`;
+  }catch(e){ result.innerHTML='<div style="color:var(--red);font-size:12px">⚠️ Connexion requise. Utilise les phrases ci-dessous hors-ligne ✅</div>'; }
+}
+
+function switchPhrases(lang){ phraseLang=lang; document.getElementById('pf-pl').classList.toggle('active',lang==='pl'); document.getElementById('pf-en').classList.toggle('active',lang==='en'); renderPhrases(); }
+function renderPhrases(){
+  document.getElementById('phraseList').innerHTML=phrases.map(p=>{
+    const target=phraseLang==='pl'?p.pl:p.en; const phon=phraseLang==='pl'?p.phon_pl:p.phon_en;
+    const flag=phraseLang==='pl'?'🇵🇱':'🇬🇧'; const lang=phraseLang==='pl'?'pl-PL':'en-GB';
+    return `<div class="phrase-item"><div class="phrase-texts" onclick="copyPhrase(\`${target.replace(/`/g,'\\`')}\`)"><div class="phrase-fr">🇫🇷 ${p.fr}</div><div class="phrase-target">${flag} ${target}</div><div class="phrase-phon">🔊 ${phon}</div></div><div class="audio-btn" onclick="speakText(\`${target.replace(/`/g,'\\`')}\`,'${lang}',this)">🔊</div></div>`;
+  }).join('');
+}
+function speakText(text,lang,btn){
+  if('speechSynthesis' in window){ window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=lang; u.rate=0.85; btn.classList.add('playing'); u.onend=()=>btn.classList.remove('playing'); window.speechSynthesis.speak(u); showToast('🔊 Lecture...'); }
+  else showToast('⚠️ Audio non supporté');
+}
+function copyPhrase(text){ if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>showToast('📋 Copié !')); }
+
+function filterPOI(cat,el){ document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active')); el.classList.add('active'); renderPOIs(cat); }
+function renderPOIs(filter){
+  const filtered=filter==='all'?pois:pois.filter(p=>p.cat===filter);
+  document.getElementById('poiList').innerHTML=filtered.map(p=>`<a href="${p.maps}" target="_blank" class="poi-item">${p.img?`<img class="poi-img" src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`:''}<div class="poi-img-placeholder" style="display:${p.img?'none':'flex'}">${p.emoji}</div><div class="poi-body"><div class="poi-top"><div class="poi-name">${p.emoji} ${p.name}</div><div class="poi-rating">${p.rating}</div></div><div class="poi-desc">${p.desc}</div><div class="poi-tags">${p.tags.map(t=>`<span class="poi-tag ${t==='Végétarien'?'veg':t==='Vegan'?'vegan':t==='must'||t==='Incontournable'?'must':''}">${t}</span>`).join('')}</div><div class="poi-footer"><div class="poi-address">📍 ${p.address}</div><div class="poi-maps-btn">Ouvrir Maps →</div></div></div></a>`).join('');
+}
+
+function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2000); }
+</script>
+</body>
+</html>
